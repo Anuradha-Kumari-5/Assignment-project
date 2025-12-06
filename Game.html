@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nature Runner — Playable Demo</title>
+<style>
+  :root{ --w:900px; --h:420px; }
+  body{ margin:0; height:100vh; display:flex; align-items:center; justify-content:center;
+         background:linear-gradient(#bfe9ff,#e6fff0); font-family:system-ui,Arial; }
+  #wrap{ width:var(--w); max-width:96vw; height:var(--h); background:linear-gradient(#9be39b,#5ab46a 65%);
+         border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,0.18); position:relative; overflow:hidden; }
+  canvas{ width:100%; height:100%; display:block; background:linear-gradient(#87ceeb,#c8f7c5 80%); }
+  .ui{ position:absolute; left:10px; top:10px; z-index:40; color:#064; font-weight:700; text-shadow:0 1px 0 rgba(255,255,255,0.6) }
+  .ui.right{ left:auto; right:10px; text-align:right; color:#701; }
+  .overlay{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+            background:rgba(0,0,0,0.55); color:white; z-index:60; flex-direction:column; gap:16px; }
+  button{ background:#2ecc71; border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer; }
+  button:hover{ filter:brightness(.95); }
+  small { display:block; opacity:.85; font-weight:600; }
+</style>
+</head>
+<body>
+  <div id="wrap" aria-label="game area">
+    <canvas id="c"></canvas>
+    <div class="ui left" id="scoreUi">Score: 0</div>
+    <div class="ui right" id="coinsUi">Coins: 0 &nbsp; Lives: 3</div>
+
+    <div id="overlay" class="overlay" style="display:none;">
+      <div style="text-align:center">
+        <h1 style="margin:0;font-size:34px">Game Over</h1>
+        <p id="finalText" style="margin:6px 0 0 0;font-size:18px"></p>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button id="restart">Play Again</button>
+      </div>
+      <small>Controls: Space / Up Arrow to jump — Click or tap to jump on mobile</small>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Canvas setup
+  const canvas = document.getElementById('c');
+  const wrap = document.getElementById('wrap');
+  const scoreUi = document.getElementById('scoreUi');
+  const coinsUi = document.getElementById('coinsUi');
+  const overlay = document.getElementById('overlay');
+  const finalText = document.getElementById('finalText');
+  const restartBtn = document.getElementById('restart');
+
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+  const WIDTH = 900, HEIGHT = 420;
+  canvas.width = WIDTH * DPR;
+  canvas.height = HEIGHT * DPR;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+
+  // Game state
+  let last = 0;
+  let running = true;
+  let score = 0;
+  let coins = 0;
+  let lives = 3;
+
+  // Ground/physics
+  const groundY = 330; // y coordinate of ground top
+  const gravity = 2000; // px/s^2
+
+  // Player
+  const player = {
+    x: 90,
+    y: groundY, // bottom coordinate
+    w: 36,
+    h: 48,
+    vy: 0,
+    onGround: true,
+    forwardSpeed: 90 // px/s forward (player moves right up to limit)
+  };
+  const playerMaxX = 240;
+
+  // World speed (obstacles move left)
+  let worldSpeed = 260; // px/s
+
+  // Entities
+  const obstacles = [];
+  const coinsArr = [];
+
+  let spawnTimer = 0;
+  let coinTimer = 0;
+
+  // Input
+  let wantJump = false;
+  function doJump(){
+    if(player.onGround){
+      player.vy = -760; // initial jump velocity
+      player.onGround = false;
+    }
+  }
+  window.addEventListener('keydown', e => {
+    if(e.code === 'Space' || e.code === 'ArrowUp'){ wantJump = true; e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => {
+    if(e.code === 'Space' || e.code === 'ArrowUp'){ wantJump = false; }
+  });
+  // mouse and touch
+  canvas.addEventListener('mousedown', e => { wantJump = true; doJump(); });
+  canvas.addEventListener('mouseup', e => { wantJump = false; });
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); wantJump = true; doJump(); }, {passive:false});
+  canvas.addEventListener('touchend', e => { wantJump = false; });
+
+  // Helpers
+  function rectsOverlap(a,b){
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  // Spawn functions
+  function spawnObstacle(){
+    const w = 24 + Math.random()*36;
+    const h = 28 + Math.random()*40;
+    const x = WIDTH + 60;
+    const y = groundY - h;
+    obstacles.push({x,w,h,y,hit:false});
+  }
+  function spawnCoin(){
+    const size = 18;
+    const x = WIDTH + 60;
+    const y = groundY - 90 - Math.random()*80;
+    coinsArr.push({x,y,size,angle:0});
+  }
+
+  // Reset
+  function reset(){
+    obstacles.length = 0;
+    coinsArr.length = 0;
+    worldSpeed = 260;
+    spawnTimer = 0;
+    coinTimer = 0;
+    score = 0;
+    coins = 0;
+    lives = 3;
+    player.x = 90;
+    player.y = groundY;
+    player.vy = 0;
+    player.onGround = true;
+    running = true;
+    overlay.style.display = 'none';
+    last = 0;
+    requestAnimationFrame(loop);
+  }
+
+  // End
+  function gameOver(){
+    running = false;
+    overlay.style.display = 'flex';
+    finalText.textContent = `Score: ${Math.floor(score)}  •  Coins: ${coins}`;
+  }
+
+  // Draw functions
+  function drawBackground(t){
+    // sky done by CSS, draw sun and far hills
+    // sun
+    ctx.fillStyle = '#ffeaa7';
+    ctx.beginPath();
+    ctx.arc(WIDTH - 100, 70, 36, 0, Math.PI*2);
+    ctx.fill();
+
+    // hills (parallax)
+    ctx.fillStyle = '#68b36b';
+    ctx.beginPath();
+    ctx.ellipse(140 - (t/30%300), groundY + 40, 220, 80, 0,0,Math.PI*2);
+    ctx.ellipse(520 - (t/60%500), groundY+30, 260, 100, 0,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawGround(){
+    ctx.fillStyle = '#3b7d3b';
+    ctx.fillRect(0, groundY, WIDTH, HEIGHT - groundY);
+    // decorative stripes
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    for(let x=0;x<WIDTH;x+=40) ctx.fillRect((x + (Date.now()/30%40)), groundY + 6, 24, 4);
+  }
+
+  function drawPlayer(dt){
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.beginPath();
+    ctx.ellipse(player.x + player.w/2, player.y + 8, player.w*0.7, 8, 0, 0, Math.PI*2);
+    ctx.fill();
+    // body
+    ctx.fillStyle = '#ff6f3c';
+    ctx.fillRect(player.x, player.y - player.h, player.w, player.h);
+    // head
+    ctx.beginPath();
+    ctx.arc(player.x + player.w/2, player.y - player.h - 8, 10, 0, Math.PI*2);
+    ctx.fillStyle = '#ffd9bd';
+    ctx.fill();
+    // legs (simple run animation)
+    const step = Math.sin(Date.now()/120) * 7;
+    ctx.fillStyle = '#333';
+    ctx.fillRect(player.x+6, player.y - 10 + (player.onGround ? step : 0), 10, 8);
+    ctx.fillRect(player.x + player.w - 16, player.y - 10 - (player.onGround ? step : 0), 10, 8);
+  }
+
+  function drawObstacle(ob){
+    ctx.fillStyle = '#6d4c41';
+    ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+    // little rock top
+    ctx.beginPath();
+    ctx.moveTo(ob.x, ob.y);
+    ctx.lineTo(ob.x + ob.w/2, ob.y - ob.h*0.4);
+    ctx.lineTo(ob.x + ob.w, ob.y);
+    ctx.fillStyle = '#5a3b2f';
+    ctx.fill();
+  }
+
+  function drawCoin(c){
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle);
+    ctx.beginPath();
+    ctx.arc(0,0,c.size/2,0,Math.PI*2);
+    ctx.fillStyle = '#ffd700';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Main loop
+  function loop(ts){
+    if(!last) last = ts;
+    const dt = Math.min(0.05, (ts - last)/1000); // clamp dt
+    last = ts;
+
+    if(!running) return;
+
+    // spawn controls (difficulty scales)
+    spawnTimer -= dt;
+    coinTimer -= dt;
+    if(spawnTimer <= 0){
+      spawnTimer = 0.9 - Math.min(0.5, score/220); // faster spawn later
+      spawnObstacle();
+    }
+    if(coinTimer <= 0){
+      coinTimer = 1.0 + Math.random()*1.6;
+      spawnCoin();
+    }
+
+    // player forward motion (moves right slowly until limit)
+    if(player.x < playerMaxX) {
+      const forward = player.forwardSpeed * dt;
+      player.x = Math.min(playerMaxX, player.x + forward);
+    }
+
+    // jumping physics
+    if(wantJump){ doJump(); } // allow holding to trigger
+    player.vy += gravity * dt;
+    player.y += player.vy * dt;
+    if(player.y > groundY){
+      player.y = groundY;
+      player.vy = 0;
+      player.onGround = true;
+    } else {
+      player.onGround = false;
+    }
+
+    // move world (obstacles & coins move left relative to worldSpeed)
+    for(let i = obstacles.length -1; i>=0; i--){
+      const ob = obstacles[i];
+      ob.x -= worldSpeed * dt;
+      if(ob.x + ob.w < -60) obstacles.splice(i,1);
+    }
+    for(let i = coinsArr.length -1; i>=0; i--){
+      const c = coinsArr[i];
+      c.x -= worldSpeed * dt;
+      c.angle += 6 * dt;
+      if(c.x + c.size < -60) coinsArr.splice(i,1);
+    }
+
+    // collisions
+    const pbox = { x: player.x, y: player.y - player.h, w: player.w, h: player.h };
+    for(let i = obstacles.length -1; i>=0; i--){
+      const ob = obstacles[i];
+      const bbox = { x: ob.x, y: ob.y, w: ob.w, h: ob.h };
+      if(rectsOverlap(pbox, bbox)){
+        // hit
+        obstacles.splice(i,1);
+        lives -= 1;
+        // small bounce
+        player.vy = -240;
+        if(lives <= 0){
+          gameOver();
+        }
+      }
+    }
+    for(let i = coinsArr.length -1; i>=0; i--){
+      const c = coinsArr[i];
+      const cbox = { x: c.x - c.size/2, y: c.y - c.size/2, w: c.size, h: c.size };
+      if(rectsOverlap(pbox, cbox)){
+        coinsArr.splice(i,1);
+        coins += 1;
+        score += 30;
+      }
+    }
+
+    // scoring: time-based + distance
+    score += dt * 12;
+
+    // gradually increase world speed slightly
+    worldSpeed += dt * 1.2 * Math.min(1, score/400);
+
+    // render
+    ctx.clearRect(0,0,WIDTH,HEIGHT);
+    drawBackground(ts);
+    drawGround();
+
+    // draw coins then obstacles then player for layering
+    for(const c of coinsArr) drawCoin(c);
+    for(const ob of obstacles) drawObstacle(ob);
+    drawPlayer(dt);
+
+    // UI update
+    scoreUi.textContent = 'Score: ' + Math.floor(score);
+    coinsUi.textContent = `Coins: ${coins}  •  Lives: ${lives}`;
+
+    requestAnimationFrame(loop);
+  }
+
+  // start
+  requestAnimationFrame(loop);
+
+  // restart button
+  restartBtn.addEventListener('click', () => { reset(); });
+
+  // expose reset for initial start
+  function initialReset(){ // ensures starting spawn
+    obstacles.length = 0;
+    coinsArr.length = 0;
+    spawnTimer = 0.8;
+    coinTimer = 1.2;
+    score = 0; coins = 0; lives = 3;
+    player.x = 90; player.y = groundY; player.vy = 0; player.onGround = true;
+    worldSpeed = 260;
+    overlay.style.display = 'none';
+    running = true;
+    last = 0;
+    requestAnimationFrame(loop);
+  }
+  // allow small delay to ensure canvas is visible
+  setTimeout(initialReset, 50);
+
+  // Responsive: keep canvas pixel density sync on resize
+  window.addEventListener('resize', () => {
+    const newW = wrap.clientWidth;
+    // we keep logical WIDTH and HEIGHT constant; canvas CSS scales visually
+  });
+
+})();
+</script>
+</body>
+</html>

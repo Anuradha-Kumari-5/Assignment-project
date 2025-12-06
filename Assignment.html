@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Anuradha — Colorful Webpage (with header avatar)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== Colorful theme variables ===== */
+    :root{
+      --bg-1: #391a35;
+      --muted: #e6f0ff;
+      --radius: 18px;
+      --maxw: 1100px;
+      --c1:#ff6b6b; --c2:#f8b26a; --c3:#fbc02d; --c4:#6ee7b7; --c5:#60a5fa; --c6:#a78bfa; --c7:#ff7ab6;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;color:var(--muted);background:var(--bg-1);}
+
+    /* animated gradient background */
+    body::before{
+      content:""; position:fixed; inset:0; z-index:-3; background:linear-gradient(120deg,var(--c6) 0%, var(--c5) 25%, var(--c4) 45%, var(--c2) 65%, var(--c7) 85%);
+      filter: blur(60px) saturate(1.2); opacity:0.22; animation: moveBG 14s linear infinite;
+    }
+    @keyframes moveBG{ 0%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-30px) rotate(10deg)} 100%{transform:translateY(0) rotate(0deg)} }
+
+    .wrap{ max-width:var(--maxw); margin:36px auto; padding:26px; border-radius:22px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow:0 18px 50px rgba(3,6,15,0.6); }
+
+    .grid{ display:grid; grid-template-columns: 340px 1fr; gap:26px; align-items:start; }
+
+    /* Sidebar colorful card */
+    .profile{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:var(--radius); padding:18px; border:1px solid rgba(255,255,255,0.03); position:relative; overflow:hidden; }
+    .profile::after, .profile::before{ content:""; position:absolute; width:260px; height:260px; border-radius:50%; filter:blur(40px); opacity:0.35; z-index:0; }
+    .profile::before{ right:-60px; top:-80px; background:radial-gradient(circle at 30% 30%, var(--c5), transparent 40%); transform:rotate(20deg); }
+    .profile::after{ left:-80px; bottom:-80px; background:radial-gradient(circle at 60% 60%, var(--c7), transparent 45%); }
+
+    .avatar{ position:relative; width:100%; height:220px; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,0.04); z-index:1; }
+    canvas#avatarCanvas{ width:100%; height:100%; display:block; }
+
+    h1{ margin:12px 0 2px; font-family:Playfair Display,serif; font-size:22px; color:white; }
+    p.lead{ margin:0; color:#dbeefe; font-size:13px }
+
+    .meta{ margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; z-index:1 }
+    .chip{ padding:8px 12px; border-radius:999px; font-weight:600; background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border:1px solid rgba(255,255,255,0.03); color:var(--muted); box-shadow: 0 6px 18px rgba(2,6,23,0.35); transition: transform .2s ease; }
+    .chip:hover{ transform:translateY(-6px) }
+
+    .greet{ margin-top:14px; z-index:1 }
+    .card{ padding:12px; border-radius:12px; background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); }
+
+    /* Main content */
+    .content{ min-height:320px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .header-left{ display:flex; gap:12px; align-items:center; }
+    .header-title{ color:white; }
+    .header-sub{ color:#d1e9ff; font-size:13px }
+
+    /* header profile container (the new place for the permanent photo) */
+    .header-profile{
+      width:96px; height:96px; border-radius:999px; overflow:visible; display:flex; align-items:center; justify-content:center;
+      transform-origin:center; animation: floaty 4s ease-in-out infinite;
+    }
+    @keyframes floaty{ 0%{ transform:translateY(0) } 50%{ transform:translateY(-8px) } 100%{ transform:translateY(0) } }
+
+    .avatar-small{
+      width:86px; height:86px; border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); display:flex; align-items:center; justify-content:center;
+      box-shadow: 0 12px 30px rgba(6,20,40,0.4); position:relative; overflow:hidden; border:1px solid rgba(255,255,255,0.06);
+    }
+    canvas#headerAvatarCanvas{ width:100%; height:100%; display:block; }
+
+    .intro{ margin-top:10px; padding:16px; border-radius:12px; border:1px solid rgba(255,255,255,0.03); background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); }
+
+    .media-box{ display:grid; grid-template-columns: 1fr 180px; gap:14px; margin-top:14px }
+    .skills{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px }
+    .skill{ padding:8px 12px; border-radius:999px; font-weight:700; color:#042028; background:linear-gradient(90deg,var(--c4),var(--c5)); box-shadow:0 10px 20px rgba(6,30,40,0.3); transform:translateY(0); transition:transform .25s ease }
+    .project-grid{ display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:14px }
+    footer{ margin-top:18px; display:flex; justify-content:space-between; align-items:center }
+
+    .btn-gradient{ padding:10px 14px; border-radius:12px; font-weight:800; color:#042028; border:none; cursor:pointer; background:linear-gradient(90deg,var(--c5),var(--c6)); box-shadow:0 12px 30px rgba(94,58,235,0.18); transform:translateY(0); transition: transform .2s ease, box-shadow .2s ease }
+
+    /* confetti canvas sits on top */
+    #confetti{ position:fixed; inset:0; pointer-events:none; z-index:999; }
+
+    @media (max-width:900px){ .grid{ grid-template-columns: 1fr } .media-box{ grid-template-columns:1fr } .avatar{ height:160px } .header-profile{ display:none } }
+  </style>
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <div class="grid">
+      <aside class="profile" aria-labelledby="name-heading">
+        <div class="avatar" title="Profile Photo">
+  <img id="sidebarProfile" src="profilePhoto.png" alt="Profile Photo" style="width:100%; height:100%; object-fit:cover; border-radius:14px; border:1px solid rgba(255,255,255,0.04);" />
+</div>
+
+
+        <h1 id="name-heading">Anuradha</h1>
+        <p class="lead">Student • Game & VR hobbyist • Unity & Blender</p>
+
+        <div class="meta">
+          <span class="chip">📍 Bhopal</span>
+          <span class="chip">🎮 Game Dev</span>
+          <span class="chip">✨ Creative</span>
+        </div>
+
+        <div class="greet">
+          <div class="card">
+            <p style="margin:0 0 8px 0; font-weight:700; color:white">Say hi 👋</p>
+            <form onsubmit="return false;">
+              <input id="visitorName" type="text" placeholder="Your name" style="width:100%; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--muted)" />
+              <div style="display:flex; gap:8px; margin-top:8px">
+                <button id="greetBtn" class="btn-gradient" type="button">Greet</button>
+                <button id="clearBtn" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)">Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content" aria-labelledby="main-heading">
+        <header>
+          <div class="header-left">
+            <div>
+              <h2 id="main-heading" class="header-title" style="margin:0">Welcome!</h2>
+              <div class="header-sub">💫 Step into my creative space</div>
+            </div>
+          </div>
+
+          <!-- NEW: header-profile area (permanent profile photo + animation) -->
+          <div class="header-profile" aria-hidden="false" title="Permanent profile">
+            <div class="avatar-small" role="img" aria-label="Permanent profile photo">
+              <!-- small canvas where the animation will draw petals + your permanent photo -->
+              <canvas id="headerAvatarCanvas" width="200" height="200"></canvas>
+            </div>
+          </div>
+        </header>
+
+        <section class="intro">
+          <h3 style="margin:0 0 8px 0; color:white">Introduction</h3>
+          <p style="margin:0 0 8px 0; color:#d3ebff;">Hi! I’m Anuradha, a passionate learner and creative thinker who loves exploring technology and innovation.
+         I enjoy developing interactive games and experimenting with AR/VR and Unity.
+         I’ve also anchored several events and love being part of vibrant, collaborative communities.
+         My goal is to blend creativity with technology to create meaningful experiences.
+         I believe in learning something new every day and spreading positivity wherever I go!</p>
+
+          <div class="media-box">
+            <div class="media-preview">
+              <label class="small" style="color:#cfe9ff; font-size:13px">Upload video</label>
+              <input id="videoFile" type="file" accept="video/*" style="display:block; margin-top:6px;" />
+              <video id="videoPreview" controls playsinline style="margin-top:8px; height:140px"></video>
+
+              <div style="margin-top:12px">
+                <label style="color:#cfe9ff; font-size:13px">Upload audio</label>
+                <input id="audioFile" type="file" accept="audio/*" style="display:block; margin-top:6px;" />
+                <audio id="audioPreview" controls style="margin-top:8px"></audio>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="padding:12px; border-radius:12px; background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.03)">
+                <label style="font-size:13px; color:#cfe9ff">Volume</label>
+                <input id="volumeRange" type="range" min="0" max="1" step="0.01" value="0.6" style="width:100%;" />
+                <div style="height:8px"></div>
+                <label style="font-size:13px; color:#cfe9ff">Upload profile image</label>
+                <input id="imageUpload" type="file" accept="image/*" style="display:block; margin-top:6px;" />
+                <div style="height:8px"></div>
+                <button id="playTone" class="btn-gradient" type="button">Play tone</button>
+              </div>
+
+              <canvas id="viz" width="320" height="140" style="border-radius:10px; border:1px solid rgba(255,255,255,0.03); background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005))"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section style="margin-top:12px">
+          <h3 style="color:white; margin:0 0 8px 0">Skills & Projects</h3>
+          <div class="skills">
+            <div class="skill">Unity</div>
+            <div class="skill">Blender</div>
+            <div class="skill">C#</div>
+            <div class="skill">VR / XR</div>
+            <div class="skill">3D Art</div>
+            <div class="skill">HTML5</div>
+          </div>
+
+          <div class="project-grid">
+            <article class="project"><h3>Ramayan Yudh</h3><p style="color:#d3ebff">Three-level combat game with Mixamo animations and AI behaviors.</p></article>
+            <article class="project"><h3>Haunted Quiz</h3><p style="color:#d3ebff">VR escape-room with quizzes to progress through rooms.</p></article>
+            <article class="project"><h3>Lighthouse Model</h3><p style="color:#d3ebff">Blender model with separate scalable furniture and stairs.</p></article>
+          </div>
+        </section>
+
+        <footer>
+          <div style="color:#d1e9ff">Made by Anuradha </div>
+          <div style="display:flex; gap:8px">
+            
+            
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /************************************************************************
+     * DEFAULT_PROFILE is set to your embedded image (data URL).
+     * This makes the header avatar permanently show your photo offline.
+     ************************************************************************/
+    const DEFAULT_PROFILE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVMAAAFlCAYAAABWaCnumAAABYUlEQVR4nO3dMQEAIAzAsP7/pzsOBMZMtX1bBVEASeb3bQAAgLF0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0AwBAsHQDAECwdAMAwLB0A4CfwE+9OTYzMPptAAAAABJRU5ErkJggg==";
+
+    /* ===== Confetti (small burst) ===== */
+    const confettiCanvas = document.getElementById('confetti');
+    const cctx = confettiCanvas.getContext('2d');
+    function fitConfetti(){ confettiCanvas.width = innerWidth; confettiCanvas.height = innerHeight; }
+    fitConfetti(); window.addEventListener('resize', fitConfetti);
+    function burstConfetti(x = innerWidth/2, y = innerHeight/4, count = 40){
+      const pieces = [];
+      const palette = ['#ff6b6b','#f8b26a','#fbc02d','#6ee7b7','#60a5fa','#a78bfa','#ff7ab6'];
+      for(let i=0;i<count;i++){
+        pieces.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * -8 - 2,
+          r: 4 + Math.random() * 6,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * 360,
+          vr: Math.random() * 6 - 3
+        });
+      }
+      let t = 0;
+      function draw(){
+        t++;
+        cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+        for(let p of pieces){
+          p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.rot += p.vr;
+          cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot*Math.PI/180);
+          cctx.fillStyle = p.color; cctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6);
+          cctx.restore();
+        }
+        if(t < 180) requestAnimationFrame(draw);
+        else cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      }
+      draw();
+    }
+    window.addEventListener('load', ()=>{ setTimeout(()=>burstConfetti(innerWidth/2, innerHeight/4, 80), 700); });
+
+    /* ===== Animated small header avatar (petals + permanent photo) ===== */
+    (function headerAvatar(){
+      const canvas = document.getElementById('headerAvatarCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const overlayImg = new Image();
+      let overlayLoaded = false;
+
+      overlayImg.crossOrigin = "anonymous";
+      overlayImg.onload = ()=>{ overlayLoaded = true; };
+      overlayImg.onerror = ()=>{ overlayLoaded = false; };
+      overlayImg.src = DEFAULT_PROFILE;
+
+      function resize(){
+        const ratio = devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.round(rect.width * ratio));
+        canvas.height = Math.max(1, Math.round(rect.height * ratio));
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
+        ctx.setTransform(ratio,0,0,ratio,0,0);
+      }
+      resize(); window.addEventListener('resize', resize);
+
+      let t = 0;
+      function draw(){
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
+
+        // soft radial background
+        const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'rgba(255,255,255,0.02)'); g.addColorStop(1,'rgba(255,255,255,0.01)');
+        ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+        // petals (smaller)
+        const colors = ['#ff6b6b','#f8b26a','#fbc02d','#6ee7b7','#60a5fa','#a78bfa','#ff7ab6'];
+        for(let i=0;i<8;i++){
+          const angle = t * 0.02 + i * (Math.PI * 2 / 8);
+          const r = Math.min(w,h) * 0.18 + 6 * Math.sin(t * 0.06 + i);
+          ctx.beginPath();
+          ctx.ellipse(w/2 + Math.cos(angle) * 6, h/2 + Math.sin(angle) * 3, r, r * 0.6, angle, 0, Math.PI*2);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.globalAlpha = 0.12 + 0.03 * Math.sin(t * 0.08 + i);
+          ctx.fill();
+        }
+
+        // Draw overlay image masked to a circle (center)
+        if(overlayLoaded && overlayImg.width && overlayImg.height){
+          ctx.save();
+          // circle mask
+          const cx = w/2, cy = h/2, radius = Math.min(w,h)*0.34;
+          ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI*2); ctx.closePath(); ctx.clip();
+
+          // cover logic
+          const imgRatio = overlayImg.width / overlayImg.height;
+          const canRatio = w / h;
+          let dw, dh, dx, dy;
+          // ensure image covers circle area well
+          if(imgRatio > canRatio){
+            dh = h * 1.2; dw = imgRatio * dh; dx = (w - dw) / 2; dy = (h - dh) / 2;
+          } else {
+            dw = w * 1.2; dh = dw / imgRatio; dx = (w - dw) / 2; dy = (h - dh) / 2;
+          }
+          ctx.globalAlpha = 0.98;
+          ctx.drawImage(overlayImg, dx, dy, dw, dh);
+          ctx.restore();
+
+          // small inner border to separate photo from petals
+          ctx.beginPath();
+          ctx.arc(w/2, h/2, radius, 0, Math.PI*2);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.stroke();
+        }
+
+        // small glint circle to add depth
+        ctx.beginPath(); ctx.arc(w*0.72, h*0.28, Math.max(1, (Math.sin(t*0.06)+1)*1.8), 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
+
+        ctx.globalAlpha = 1;
+        t += 1;
+        requestAnimationFrame(draw);
+      }
+      draw();
+
+      // expose setter so in-session uploads can update header avatar
+      window.__headerAvatar = {
+        setImage: (src)=>{ overlayLoaded = false; overlayImg.onload = ()=>{ overlayLoaded = true; }; overlayImg.src = src; }
+      };
+    })();
+    
+
+    /* ===== Avatar in sidebar (original petals-only avatar) ===== */
+    (function sidebarAvatar(){
+      const canvas = document.getElementById('avatarCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize(){
+        const ratio = devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.round(rect.width * ratio));
+        canvas.height = Math.max(1, Math.round(rect.height * ratio));
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
+        ctx.setTransform(ratio,0,0,ratio,0,0);
+      }
+      resize(); window.addEventListener('resize', resize);
+
+      let t = 0;
+      function draw(){
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
+        const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'rgba(255,255,255,0.02)'); g.addColorStop(1,'rgba(255,255,255,0.01)'); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+        const colors = ['#ff6b6b','#f8b26a','#fbc02d','#6ee7b7','#60a5fa','#a78bfa','#ff7ab6'];
+        for(let i=0;i<10;i++){
+          const angle = t * 0.01 + i * (Math.PI * 2 / 10);
+          const r = Math.min(w,h) * 0.22 + 20 * Math.sin(t * 0.02 + i);
+          ctx.beginPath();
+          ctx.ellipse(w/2 + Math.cos(angle) * 20, h/2 + Math.sin(angle) * 8, r, r * 0.6, angle, 0, Math.PI * 2);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.globalAlpha = 0.14 + 0.03 * Math.sin(t * 0.04 + i);
+          ctx.fill();
+        }
+        // face suggestion
+        ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(w/2, h/2 + 6, 56,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#042028'; ctx.beginPath(); ctx.ellipse(w/2 - 18, h/2 + 10, 6,10,0,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(w/2 + 18, h/2 + 10,6,10,0,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha = 1;
+        t++;
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+
+
+    /* ===== Simple persistence and UI wiring ===== */
+    
+
+    const $ = s => document.querySelector(s);
+    const saveBtn = $('#saveBtn'), loadBtn = $('#loadBtn'), resetBtn = $('#resetBtn');
+    const visitorName = $('#visitorName'), greetBtn = $('#greetBtn'), clearBtn = $('#clearBtn');
+    const videoFile = $('#videoFile'), videoPreview = $('#videoPreview'), audioFile = $('#audioFile'), audioPreview = $('#audioPreview');
+    const volumeRange = $('#volumeRange'), imageUpload = $('#imageUpload');
+
+    function saveState(){ const s = { visitor: visitorName.value || '', date: new Date().toISOString() }; localStorage.setItem('anuradha_color_demo', JSON.stringify(s)); alert('Saved locally!'); }
+    function loadState(){ const s = JSON.parse(localStorage.getItem('anuradha_color_demo') || '{}'); if(!s || !s.visitor){ alert('No saved state'); return; } visitorName.value = s.visitor; alert('Loaded!'); }
+    function resetState(){ if(confirm('Reset demo data?')){ localStorage.removeItem('anuradha_color_demo'); visitorName.value=''; alert('Reset done'); } }
+    saveBtn.addEventListener('click', saveState); loadBtn.addEventListener('click', loadState); resetBtn.addEventListener('click', resetState);
+
+    greetBtn.addEventListener('click', ()=>{ const n = visitorName.value.trim(); if(!n){ alert('Please type your name to greet!'); return; } burstConfetti(window.innerWidth/2, window.innerHeight/3, 60); alert(`Hello ${n}! 🎉`); });
+    clearBtn.addEventListener('click', ()=>{ visitorName.value=''; });
+
+    videoFile?.addEventListener('change',(e)=>{ const f = e.target.files[0]; if(!f) return; videoPreview.src = URL.createObjectURL(f); videoPreview.play(); });
+    audioFile?.addEventListener('change',(e)=>{ const f = e.target.files[0]; if(!f) return; audioPreview.src = URL.createObjectURL(f); audioPreview.play(); });
+    volumeRange?.addEventListener('input',(e)=>{ const v = parseFloat(e.target.value); if(audioPreview) audioPreview.volume = v; if(videoPreview) videoPreview.volume = v; });
+
+    // tone + viz
+    const playTone = $('#playTone'), viz = $('#viz');
+    const vctx = viz.getContext('2d');
+    let audioCtx = null, osc = null, analyser = null, gainNode = null;
+
+    function startTone(){
+      if(audioCtx) return stopTone();
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      osc = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      osc.frequency.value = 220;
+      gainNode.gain.value = 0.06;
+      osc.connect(gainNode);
+      gainNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      osc.start();
+      playTone.textContent = 'Stop tone';
+      visualize();
+    }
+    function stopTone(){ try { if(osc) osc.stop(); } catch(e) {} if(audioCtx){ audioCtx.close(); } audioCtx = null; osc = null; analyser = null; gainNode = null; playTone.textContent = 'Play tone'; vctx.clearRect(0,0,viz.width,viz.height); }
+    function visualize(){
+      if(!analyser) return;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const frame = ()=>{
+        if(!analyser) return;
+        analyser.getByteFrequencyData(data);
+        vctx.clearRect(0,0,viz.width,viz.height);
+        const w = viz.width, h = viz.height;
+        const bw = w / data.length;
+        for(let i=0;i<data.length;i++){
+          const val = data[i] / 255;
+          const bh = val * h;
+          const r = Math.max(0, Math.min(255, Math.floor(50 + i * 0.8)));
+          const g = Math.max(0, Math.min(255, Math.floor(180 - i * 0.6)));
+          const b = Math.max(0, Math.min(255, Math.floor(220 - i * 0.3)));
+          vctx.fillStyle = `rgba(${r},${g},${b},0.9)`;
+          vctx.fillRect(i * bw, h - bh, bw * 0.8, bh);
+        }
+        requestAnimationFrame(frame);
+      };
+      frame();
+    }
+    playTone.addEventListener('click', ()=>{ if(!audioCtx) startTone(); else stopTone(); });
+
+    // image upload updates header avatar during session (not permanent)
+    imageUpload?.addEventListener('change', (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const url = URL.createObjectURL(f);
+      if(window.__headerAvatar && window.__headerAvatar.setImage) window.__headerAvatar.setImage(url);
+      setTimeout(()=>URL.revokeObjectURL(url), 5000);
+      e.target.value = '';
+    });
+    
+   
+
+  </script>
+  
+</body>
+</html>
